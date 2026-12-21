@@ -47,7 +47,9 @@ pipeline {
         }
         
         stage('Security') {
-            agent any
+            agent{
+                label 'java'
+            } 
             steps {
                 echo 'Perform image security scanning'
                 sh 'docker scout cves my-spring-app:latest --format markdown --output scout-report.md'
