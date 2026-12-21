@@ -1,6 +1,8 @@
 pipeline {
     agent none
-
+    triggers { 
+      githubPush() 
+    }
     stages {
         stage('Checkout') {
             agent {
