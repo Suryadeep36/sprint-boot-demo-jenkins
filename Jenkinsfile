@@ -9,10 +9,8 @@ pipeline {
                 label 'linux'
             }
             steps {
-                git { 
-                    branch 'main', 
+                git branch: 'main', 
                     url: 'https://github.com/Suryadeep36/sprint-boot-demo-jenkins'
-                }
                 stash name: 'source-code', excludes: '.git/**'
                 echo "Checkout source code"
             }
