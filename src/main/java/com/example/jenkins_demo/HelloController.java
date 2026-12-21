@@ -11,7 +11,7 @@ public class HelloController {
     @GetMapping("/")
     public Map<String, String> home() {
         return Map.of(
-                "message", "Hello from Jenkins CI/CD!",
+                "message", "Hello from Jenkins CI/CD! Updated",
                 "application", "jenkins-demo"
         );
     }
