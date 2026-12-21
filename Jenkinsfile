@@ -1,21 +1,23 @@
 pipeline {
     agent none
-    triggers { 
-      githubPush() 
+
+    triggers {
+        githubPush()
     }
+
     stages {
         stage('Checkout') {
             agent {
                 label 'linux'
             }
             steps {
-                git branch: 'main', 
+                git branch: 'main',
                     url: 'https://github.com/Suryadeep36/sprint-boot-demo-jenkins'
                 stash name: 'source-code', excludes: '.git/**'
                 echo "Checkout source code"
             }
         }
-        
+
         stage('Testing') {
             agent {
                 label 'java'
@@ -26,13 +28,14 @@ pipeline {
                 sh 'chmod +x ./mvnw'
                 sh './mvnw clean test'
             }
-            post{
+            post {
                 always {
-                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true,
+                        testResults: 'target/surefire-reports/*.xml'
                 }
             }
         }
-        
+
         stage('Build') {
             agent {
                 label 'linux'
@@ -45,18 +48,33 @@ pipeline {
                 sh 'docker build -t my-spring-app .'
             }
         }
-        
+
         stage('Security') {
-            agent{
+            agent {
                 label 'java'
-            } 
+            }
             steps {
-                echo 'Perform image security scanning'
-                sh 'docker scout cves my-spring-app:latest --format markdown --output scout-report.md'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    sh '''
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker scout cves my-spring-app:latest \
+                            --format markdown \
+                            --output scout-report.md
+
+                        docker logout
+                    '''
+                }
             }
             post {
                 always {
-                    archiveArtifacts artifacts: 'scout-report.*', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'scout-report.*',
+                        allowEmptyArchive: true
                 }
             }
         }
