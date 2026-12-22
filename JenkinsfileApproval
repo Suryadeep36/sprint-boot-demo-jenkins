@@ -1,0 +1,70 @@
+pipeline {
+  agent none
+  triggers {
+      githubPush()
+  }
+  stages {
+    stage('Checkout') {
+        agent {
+          label 'linux'
+        }
+        steps {
+            checkout scm
+            echo "Checkout source code"
+        }
+    }
+
+    stage('Testing') {
+        agent {
+          label 'linux'
+        }
+        steps {
+            echo 'run tests'
+            sh 'chmod +x ./mvnw'
+            sh './mvnw clean test'
+        }
+        post {
+            always {
+                junit allowEmptyResults: true,
+                    testResults: 'target/surefire-reports/*.xml'
+            }
+        }
+    }
+
+    stage('Build') {
+        agent {
+          label 'linux'
+        }
+        steps {
+            echo 'Build a Docker image'
+            sh 'chmod +x mvnw'
+            sh './mvnw package -DskipTests'
+            sh 'docker build -t my-spring-app .'
+        }
+    }
+    stage('Approval') {
+        agent none 
+        steps {
+            script {
+                timeout(time: 2, unit: 'MINUTES') {
+                    env.TARGET_ENV = input(
+                        message: 'Deploy to production?',
+                        ok: 'Approve',
+                        submitter: 'suryadeep_local,admin',
+                        parameters: [
+                            choice(name: 'ENV', choices: ['DEV', 'STAGE', 'PROD'], description: 'Select Environment')
+                        ]
+                    )
+                }
+            }
+        }
+    }
+
+    stage('Deploy') {
+        agent { label 'linux' }
+        steps {
+            echo "Deploying to ${env.TARGET_ENV}"
+        }
+    }
+  }
+}
