@@ -59,6 +59,7 @@ pipeline {
                     usernameVariable: 'DOCKERHUB_USER',
                     passwordVariable: 'DOCKERHUB_TOKEN'
                 )]) {
+                  retry(3){
                     sh '''
                         echo "$DOCKERHUB_TOKEN" | docker login \
                             -u "$DOCKERHUB_USER" --password-stdin
@@ -69,6 +70,7 @@ pipeline {
 
                         docker logout
                     '''
+                  }
                 }
             }
             post {
